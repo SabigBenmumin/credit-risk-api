@@ -1,4 +1,9 @@
+# environments
 .venv
+
 data/
 personalnote.md
 credit-risk-api-project.md
+
+# Claude file
+CLAUDE.md

@@ -1,0 +1,31 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "credit-risk"
+version = "0.1.0"
+description = "Credit Risk ML Pipeline and API"
+requires-python = ">=3.14"
+
+dependencies = [
+    "pandas",
+    "scikit-learn",
+    "fastapi[standard]",
+    "pydantic",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "jupyter",
+    "ipykernel",
+    "ruff",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/credit_risk"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
