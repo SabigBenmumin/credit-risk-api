@@ -1,6 +1,7 @@
 # environments
 .venv
 
+__pycache__/
 data/
 personalnote.md
 credit-risk-api-project.md

@@ -9,18 +9,18 @@ description = "Credit Risk ML Pipeline and API"
 requires-python = ">=3.14"
 
 dependencies = [
-    "pandas",
-    "scikit-learn",
-    "fastapi[standard]",
-    "pydantic",
+    "pandas==3.1.2",
+    "scikit-learn==1.9.1",
+    "fastapi[standard]==0.165.1",
+    "pydantic==2.14.4",
 ]
 
 [dependency-groups]
 dev = [
-    "pytest",
-    "jupyter",
-    "ipykernel",
-    "ruff",
+    "pytest==9.2.0",
+    "jupyter==1.1.1",
+    "ipykernel==7.4.0",
+    "ruff==0.17.6",
 ]
 
 [tool.hatch.build.targets.wheel]
