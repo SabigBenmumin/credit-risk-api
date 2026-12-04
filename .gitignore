@@ -2,9 +2,11 @@
 .venv
 
 __pycache__/
-# data/
+data/*
 personalnote.md
 credit-risk-api-project.md
+
+!data/for test
 
 # Claude file
 CLAUDE.md
