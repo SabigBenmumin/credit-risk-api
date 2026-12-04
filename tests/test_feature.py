@@ -7,11 +7,12 @@ from credit_risk.features import (
     utilization_multi_month,
 )
 from credit_risk.data import load_data
+from pathlib import Path
 
 @pytest.fixture
 def sample_df() -> pd.DataFrame:
-    gt_df = load_data(r"C:\\Users\\Sabig\\project\\credit-risk-api\\data\\for test\\preprocessing default of credit card clients with header.xlsx")
-    df = load_data(r"C:\\Users\\Sabig\\project\\credit-risk-api\\data\\for test\\preprocessing default of credit card clients for test.xlsx")
+    df = load_data(r'data\\for test\\preprocessing default of credit card clients for test.xlsx')
+    gt_df = load_data(r'data\for test\preprocessing default of credit card clients with header.xlsx')
     return df,gt_df
 
 def test_utilization_multi_month(sample_df):
