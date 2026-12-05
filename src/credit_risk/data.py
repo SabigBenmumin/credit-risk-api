@@ -7,8 +7,11 @@ def clean_edu(sr:pd.Series)->pd.Series:
 def clean_married(sr:pd.Series)->pd.Series:
     return sr.replace(0 ,3)
 
-def load_data(path)->pd.DataFrame:
-    df = pd.read_excel(path, header=0)
+def load_data(path, header_idx=0)->pd.DataFrame:
+    """
+    header_idx: index of header, use 0 for preprocessed or need to use first header | use 1 for raw file and header has two layer and header label is second layer
+    """
+    df = pd.read_excel(path, header=header_idx)
     return df
 
 def save_df(df: pd.DataFrame, file_path:str | Path)->bool:
