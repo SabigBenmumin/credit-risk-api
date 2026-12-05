@@ -11,8 +11,10 @@ from pathlib import Path
 
 @pytest.fixture
 def sample_df() -> pd.DataFrame:
-    df = load_data(r'data\\for test\\preprocessing default of credit card clients for test.xlsx')
-    gt_df = load_data(r'data\for test\preprocessing default of credit card clients with header.xlsx')
+    PROJECT_ROOT = Path(__file__).resolve().parents[1]
+    print(PROJECT_ROOT)
+    df = load_data(PROJECT_ROOT / "data" / "for test" / "preprocessing default of credit card clients for test.xlsx")
+    gt_df = load_data(PROJECT_ROOT / 'data' / 'for test' / 'preprocessing default of credit card clients with header.xlsx')
     return df,gt_df
 
 def test_utilization_multi_month(sample_df):
