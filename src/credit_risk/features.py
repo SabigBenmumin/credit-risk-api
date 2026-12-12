@@ -20,3 +20,16 @@ def payment_amount_avg(paymentamount_frame:pd.DataFrame)->pd.Series:
 
 def statement_amount_avg(statement_frame:pd.DataFrame)->pd.Series:
     return statement_frame.mean(axis=1)
+
+def feature_engineer(df:pd.DataFrame, limit_label:str='LIMIT_BAL', pay_cols:list | None = None, payamt_cols:list | None = None, 
+    billamt_cols:list | None = None, )->pd.DataFrame:
+    df = df.copy()
+
+    if pay_cols is not None:
+        df['numofdelay'] = numofdelay(df[pay_cols])
+    if billamt_cols is not None:
+        df[f'utilization {len(billamt_cols)} m avg'] = utilization_multi_month(bills=df[billamt_cols], limit=df[limit_label])
+        df['statement amt avg'] = statement_amount_avg(df[billamt_cols])
+    if payamt_cols is not None:
+        df['previous payment avg'] = payment_amount_avg(df[payamt_cols])
+    return df
