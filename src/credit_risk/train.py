@@ -130,6 +130,16 @@ def get_next_version(version_path: Path) -> int:
 
     return next_version
 
+def get_lates_version(version_path: Path) -> int:
+    version_path.parent.mkdir(parents=True, exist_ok=True)
+
+    if version_path.exists():
+        content = version_path.read_text().strip()
+        current_version = int(content) if content else 0
+    else:
+        current_version = 0
+    return current_version
+
 def create_hgb_preprocessor(num_cols, cat_cols):
 
     numeric_pipeline = Pipeline([
@@ -228,66 +238,24 @@ def create_pipelines() -> dict[str, Pipeline]:
 
     return pipelines
 
-def train_andsave(best=False):
-    print(f"best model: {best_model_name} ============")
-    best_pipeline.fit(x_train, y_train)
-
-    y_prob = best_pipeline.predict_proba(x_test)[:, 1]
-    y_pred = best_pipeline.predict(x_test)
-    test_auc = roc_auc_score(y_test, y_prob)
-
-    print(f"test ROC-AUC score: {test_auc:.4f}\n")
-    print("classification report on test set:")
-    report = classification_report(y_test, y_pred, output_dict=True)
-    print(report)
-    record_run.trainig_record([
-        TRAIN_DATETIME,
-        f"{best_model_name}_V{version_number}",
-        LR_MAX_ITER if name == "LogisticRegression" else HGB_MAX_ITER,
-        HGB_LEARNING_RATE if name == "HistGradientBoosting" else "-",
-        CLASSWEIGHT,
-        report["1"]["precision"],
-        report["1"]["recall"],
-        report["1"]["f1-score"],
-        report["accuracy"],
-        report["macro avg"]["f1-score"],
-        f"{mean_auc} ± {std_auc}"
-    ], PROJECT_ROOT / "reports" / "runs.csv")
-
-    output_dir = PROJECT_ROOT / "models" / f"v_{version_number}"
-    output_dir.mkdir(parents=True, exist_ok=True)
-    model_path = output_dir / f"best_model{best_model_name.lower()}_v{version_number}.joblib"
-
-    artifact = {
-        "model_name" : best_model_name+"_"+version_number,
-        "pipeline": best_pipeline,
-        "num_cols": num_cols,
-        "cat_cols": cat_cols,
-        "test_roc_auc": test_auc,
-        "report": classification_report(y_test, y_pred, output_dict=True),
-    }
-    joblib.dump(artifact, model_path)
-    print(f"model saved: {model_path}")
-    eval_path = output_dir / f"eval_{best_model_name.lower()}_v{version_number}.npz"
-    np.savez(
-        eval_path,
-        confusion_matrix=confusion_matrix(y_test, y_pred),
-        y_test=np.asarray(y_test),
-        y_proba=np.asarray(y_prob)
-    )
-    print(f"eval data saved: {eval_path}")
-
 
 if __name__ == "__main__":
 
-    version_number = str(get_next_version(PROJECT_ROOT / "models" / "version.txt"))
+    # read file
+    print(PROJECT_ROOT)
+    print(DATA_PATH)
+    df = data.load_data(DATA_PATH, header_idx=1)
+
+    current_version_number = str(get_lates_version(PROJECT_ROOT / "models" / "version.txt"))
+    print(f"lates version: {current_version_number}")
 
     fingerprint = create_fingerprint(DATA_PATH)
 
     latest_model_path = (
-        PROJECT_ROOT / "models" / f"v_{int(version_number)-1}" / "latest_model.joblib"
+        PROJECT_ROOT / "models" / f"v_{current_version_number}" / f"model-v{current_version_number}.joblib"
     )
 
+    print("checking: is same experiment...")
     if is_same_experiment(
         latest_model_path,
         fingerprint
@@ -297,13 +265,6 @@ if __name__ == "__main__":
         raise SystemExit(0)
 
     print("New experiment detected. Starting training...")
-
-    # read file
-    print(PROJECT_ROOT)
-    print(DATA_PATH)
-    df = data.load_data(DATA_PATH, header_idx=1)
-    print(df.columns)
-
 
     # separate
     x = df.drop(columns=['default payment next month'])
@@ -386,8 +347,10 @@ if __name__ == "__main__":
     best_th = th[r[:-1] >= 0.95][-1] # recall >= 95%
     #-------------------------------------------------------------------------
 
+    print(f"\nfitting...")
     best_pipeline.fit(x_train, y_train)
 
+    print("\ntesting...")
     y_prob = best_pipeline.predict_proba(x_test)[:, 1]
     y_pred = (y_prob >= best_th).astype(int)
     test_auc = roc_auc_score(y_test, y_prob)
@@ -396,9 +359,12 @@ if __name__ == "__main__":
     print("classification report on test set:")
     report = classification_report(y_test, y_pred, output_dict=True)
     print(report)
+
+    next_version_number = str(get_next_version(PROJECT_ROOT / "models" / "version.txt"))
+
     record_run.trainig_record([
         TRAIN_DATETIME,
-        f"{best_model_name}_V{version_number}",
+        f"{best_model_name}_V{next_version_number}",
         LR_MAX_ITER if name == "LogisticRegression" else HGB_MAX_ITER,
         HGB_LEARNING_RATE if name == "HistGradientBoosting" else "-",
         CLASSWEIGHT,
@@ -410,22 +376,24 @@ if __name__ == "__main__":
         f"{mean_auc} ± {std_auc}"
     ], PROJECT_ROOT / "reports" / "runs.csv")
 
-    output_dir = PROJECT_ROOT / "models" / f"v_{version_number}"
+    output_dir = PROJECT_ROOT / "models" / f"v_{next_version_number}"
     output_dir.mkdir(parents=True, exist_ok=True)
-    model_path = output_dir / f"model-v{version_number}.joblib"
+    model_path = output_dir / f"model-v{next_version_number}.joblib"
 
     artifact = {
-        "model_name" : best_model_name+"_"+version_number,
+        "model_name" : best_model_name+"_"+next_version_number,
         "pipeline": best_pipeline,
         "num_cols": num_cols,
         "cat_cols": cat_cols,
         "test_roc_auc": test_auc,
         "report": classification_report(y_test, y_pred, output_dict=True),
-        "threshold": best_th
+        "threshold": best_th,
+        "fingerprint": create_fingerprint(DATA_PATH)
     }
     joblib.dump(artifact, model_path)
     print(f"model saved: {model_path}")
-    eval_path = output_dir / f"eval_v{version_number}.npz"
+    print(f"treshold: {best_th}")
+    eval_path = output_dir / f"eval_v{next_version_number}.npz"
     np.savez(
         eval_path,
         confusion_matrix=confusion_matrix(y_test, y_pred),
