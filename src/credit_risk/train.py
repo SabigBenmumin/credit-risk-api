@@ -320,7 +320,7 @@ if __name__ == "__main__":
             "pipeline": pipeline,
             "mean_auc": mean_auc,
             "std_auc": std_auc,
-            "mean_reacll": mean_recall,
+            "mean_recall": mean_recall,
             "std_recall": std_recall
         }
 
@@ -360,21 +360,47 @@ if __name__ == "__main__":
     report = classification_report(y_test, y_pred, output_dict=True)
     print(report)
 
-    next_version_number = str(get_next_version(PROJECT_ROOT / "models" / "version.txt"))
 
-    record_run.trainig_record([
-        TRAIN_DATETIME,
-        f"{best_model_name}_V{next_version_number}",
-        LR_MAX_ITER if name == "LogisticRegression" else HGB_MAX_ITER,
-        HGB_LEARNING_RATE if name == "HistGradientBoosting" else "-",
-        CLASSWEIGHT,
-        report["1"]["precision"],
-        report["1"]["recall"],
-        report["1"]["f1-score"],
-        report["accuracy"],
-        report["macro avg"]["f1-score"],
-        f"{mean_auc} ± {std_auc}"
-    ], PROJECT_ROOT / "reports" / "runs.csv")
+    next_version_number = str(
+        get_lates_version(PROJECT_ROOT / "models" / "version.txt") + 1
+    )
+
+    records = []
+
+    for name, result in cv_results.items():
+
+        is_selected = name == best_model_name
+
+        row = {
+            "date_time": TRAIN_DATETIME.isoformat(),
+            "version": next_version_number,
+            "model_name": name,
+
+            "cv_roc_auc_mean": result["mean_auc"],
+            "cv_roc_auc_std": result["std_auc"],
+            "cv_recall_mean": result["mean_recall"],
+            "cv_recall_std": result["std_recall"],
+
+            "selected": is_selected,
+
+            "test_roc_auc": test_auc if is_selected else "",
+            "threshold": best_th if is_selected else "",
+
+            "precision_class1": report["1"]["precision"] if is_selected else "",
+            "recall_class1": report["1"]["recall"] if is_selected else "",
+            "f1_class1": report["1"]["f1-score"] if is_selected else "",
+            "accuracy": report["accuracy"] if is_selected else "",
+            "macro_f1": report["macro avg"]["f1-score"] if is_selected else "",
+        }
+
+        records.append(row)
+
+    record_run.training_record(
+        records,
+        PROJECT_ROOT / "reports" / "runs.csv"
+    )
+
+
 
     output_dir = PROJECT_ROOT / "models" / f"v_{next_version_number}"
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -391,13 +417,22 @@ if __name__ == "__main__":
         "fingerprint": create_fingerprint(DATA_PATH)
     }
     joblib.dump(artifact, model_path)
+
     print(f"model saved: {model_path}")
     print(f"treshold: {best_th}")
+
     eval_path = output_dir / f"eval_v{next_version_number}.npz"
+
     np.savez(
         eval_path,
         confusion_matrix=confusion_matrix(y_test, y_pred),
         y_test=np.asarray(y_test),
         y_proba=np.asarray(y_prob)
     )
+
     print(f"eval data saved: {eval_path}")
+
+    version_path = PROJECT_ROOT / "models" / "version.txt"
+    version_path.write_text(next_version_number)
+
+    print(f"version updated: {next_version_number}")

@@ -1,24 +1,48 @@
+
 import csv
-import os
+from pathlib import Path
 
-def trainig_record(new_rec: list, filepath) -> bool:
+FIELDS = [
+    "date_time",
+    "version",
+    "model_name",
+    "cv_roc_auc_mean",
+    "cv_roc_auc_std",
+    "cv_recall_mean",
+    "cv_recall_std",
+    "selected",
+    "test_roc_auc",
+    "threshold",
+    "precision_class1",
+    "recall_class1",
+    "f1_class1",
+    "accuracy",
+    "macro_f1",
+]
+
+
+def training_record(records: list[dict], filepath: str | Path) -> bool:
+    filepath = Path(filepath)
+
     try:
-        file_exists = os.path.exists(filepath) and os.path.getsize(filepath) > 0
-        
-        if file_exists:
-            # เช็กตัวอักษรสุดท้ายของไฟล์ว่าใช่ \n หรือไม่
-            with open(filepath, mode='rb') as f:
-                f.seek(-1, os.SEEK_END)
-                last_char = f.read(1)
-        else:
-            last_char = b'\n'
+        filepath.parent.mkdir(parents=True, exist_ok=True)
 
-        with open(filepath, mode='a', newline="", encoding='utf-8') as f:
-            if last_char not in (b'\n', b'\r'):
-                f.write('\n')  # เติมขึ้นบรรทัดใหม่ก่อนเขียนข้อมูล
-            writer = csv.writer(f)
-            writer.writerow(new_rec)
-            return True
-    except Exception as e:
-        print(f"Error: {e}")
+        file_exists = filepath.exists() and filepath.stat().st_size > 0
+
+        with filepath.open(
+            mode="a",
+            newline="",
+            encoding="utf-8"
+        ) as f:
+            writer = csv.DictWriter(f, fieldnames=FIELDS)
+
+            if not file_exists:
+                writer.writeheader()
+
+            writer.writerows(records)
+
+        return True
+
+    except (OSError, csv.Error) as e:
+        print(f"Error recording experiment: {e}")
         return False
